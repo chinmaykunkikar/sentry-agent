@@ -31,3 +31,11 @@ export interface SentryIssueDetail extends SentryIssue {
   readonly logger: string | null
   readonly tags: ReadonlyArray<{ readonly key: string; readonly value: string }>
 }
+
+export interface InvestigationPlan {
+  readonly observedSymptom: string
+  readonly suspectedRootCause: string
+  readonly affectedRepos: readonly string[]
+  readonly preventionStrategy: string
+  readonly rawMarkdown: string
+}

@@ -11,6 +11,16 @@ AI agent that monitors Sentry errors and auto-fixes them by creating PRs.
 - Run available linters or type checks after fixing
 - If the error originates from the backend API (500 response), fix it in the API code, not by adding error handling in the frontend
 
+## Issue routing
+
+- Sentry issues on `airtribe-web` with `airtribe.live/creator` in the URL are NOT from cohort-live-web. They belong to the **xaviers-dashboard** repo (internal ops dashboard). Do not attempt to fix these in cohort-live-web.
+- Timeout-related issues are likely caused by Datadog APM instrumentation overhead, not application code. Use Datadog MCP tools to investigate traces and APM data before assuming a code fix is needed.
+
+## MCP tools available during investigation
+
+- **Sentry MCP**: `get_issue_details`, `get_sentry_resource` for error context, stack traces, breadcrumbs
+- **Datadog MCP**: `search_datadog_spans`, `get_datadog_trace`, `search_datadog_logs`, `apm_search_spans` for APM traces, latency analysis, and timeout investigation
+
 ## Common root causes to check
 
 - Undefined property access (obj.property where obj is null/undefined)

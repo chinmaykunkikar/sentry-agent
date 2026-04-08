@@ -46,3 +46,26 @@ export async function getIssueDetail(
 ): Promise<SentryIssueDetail> {
   return sentryFetch<SentryIssueDetail>(`/issues/${issueId}/`)
 }
+
+export async function getLatestEvent(
+  issueId: string,
+): Promise<Record<string, unknown>> {
+  const event = await sentryFetch<Record<string, unknown>>(
+    `/issues/${issueId}/events/latest/`,
+  )
+
+  return {
+    eventID: event.eventID,
+    context: event.context,
+    contexts: event.contexts,
+    entries: (event.entries as Array<Record<string, unknown>> | undefined)
+      ?.filter((e) => {
+        const type = e.type as string
+        return type === 'exception' || type === 'breadcrumbs' || type === 'request'
+      }),
+    tags: event.tags,
+    user: event.user,
+    sdk: event.sdk,
+    message: event.message,
+  }
+}

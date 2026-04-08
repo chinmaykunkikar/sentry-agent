@@ -1,4 +1,5 @@
 import type { SentryIssue } from '../sentry/types.ts'
+import { config } from '../config.ts'
 import { isProcessed } from '../state/db.ts'
 
 const SKIP_LEVELS = new Set(['info', 'warning'])
@@ -19,7 +20,7 @@ export function filterIssues(
   issues: readonly SentryIssue[],
 ): readonly SentryIssue[] {
   return issues.filter((issue) => {
-    if (isProcessed(issue.id)) return false
+    if (!config.ignoreDb && isProcessed(issue.id)) return false
     if (issue.status === 'ignored' || issue.status === 'muted') return false
     if (SKIP_LEVELS.has(issue.level)) return false
     if (isAuthError(issue)) return false

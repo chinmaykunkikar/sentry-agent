@@ -6,6 +6,8 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "once": "ONCE=true tsx src/index.ts",
+    "dry-run": "DRY_RUN=true IGNORE_DB=true ONCE=true tsx src/index.ts",
+    "diffs": "bash scripts/show-diffs.sh",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],

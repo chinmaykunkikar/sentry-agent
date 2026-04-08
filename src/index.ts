@@ -5,10 +5,14 @@ import { listIssues } from './sentry/client.ts'
 import { filterIssues } from './triage/filter.ts'
 import { rankIssues } from './triage/scorer.ts'
 import { processIssue } from './fixer/orchestrator.ts'
+import { prepareAllBaseRepos } from './fixer/repo-manager.ts'
 
 async function runAgent(): Promise<void> {
   const startTime = Date.now()
   console.log(`\n[agent] Run started at ${new Date().toISOString()}`)
+
+  await prepareAllBaseRepos()
+  console.log('[agent] Base repos prepared and worktrees pruned')
 
   for (const [projectKey, project] of Object.entries(config.projects)) {
     console.log(`[agent] Processing project: ${projectKey}`)
@@ -42,18 +46,23 @@ async function runAgent(): Promise<void> {
 
 async function main(): Promise<void> {
   console.log('[agent] Sentry Agent starting...')
+  if (config.dryRun) {
+    console.log('[agent] DRY RUN mode: PRs and Slack notifications will be skipped')
+  }
   console.log(`[agent] Schedule: ${config.schedule}`)
   console.log(
     `[agent] Projects: ${Object.keys(config.projects).join(', ')}`,
   )
 
-  initDb()
+  if (!config.ignoreDb) {
+    initDb()
+  }
 
   await runAgent()
 
   if (process.env.ONCE === 'true') {
     console.log('[agent] ONCE mode, exiting.')
-    return
+    process.exit(0)
   }
 
   const task = cron.schedule(config.schedule, () => {

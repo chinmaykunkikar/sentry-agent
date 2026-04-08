@@ -10,6 +10,7 @@ export async function notifySlack(
   issue: SentryIssue,
   prUrl: string,
   score: number,
+  secondaryPrUrl?: string,
 ): Promise<void> {
   if (!config.slackBotToken || !config.slackChannel) {
     console.log(`[${issue.shortId}] Slack notification skipped (no bot token or channel)`)
@@ -25,7 +26,9 @@ export async function notifySlack(
         type: 'header',
         text: {
           type: 'plain_text',
-          text: 'Sentry Auto-Fix: PR Created',
+          text: secondaryPrUrl
+            ? 'Sentry Deep-Fix: Cross-Repo PRs Created'
+            : 'Sentry Deep-Fix: PR Created',
         },
       },
       {
@@ -48,6 +51,13 @@ export async function notifySlack(
             text: { type: 'plain_text', text: 'View PR' },
             url: prUrl,
           },
+          ...(secondaryPrUrl
+            ? [{
+                type: 'button' as const,
+                text: { type: 'plain_text' as const, text: 'View Cross-Repo PR' },
+                url: secondaryPrUrl,
+              }]
+            : []),
           {
             type: 'button',
             text: { type: 'plain_text', text: 'View Sentry Issue' },

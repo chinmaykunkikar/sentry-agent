@@ -21,10 +21,24 @@ export function initDb(): void {
       error_type TEXT,
       event_count INTEGER,
       user_count INTEGER,
+      investigation_plan TEXT,
+      secondary_pr_url TEXT,
+      is_cross_repo INTEGER DEFAULT 0,
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     )
   `)
+
+  const addColumn = (name: string, type: string) => {
+    try {
+      db.exec(`ALTER TABLE processed_issues ADD COLUMN ${name} ${type}`)
+    } catch {
+      // column already exists
+    }
+  }
+  addColumn('investigation_plan', 'TEXT')
+  addColumn('secondary_pr_url', 'TEXT')
+  addColumn('is_cross_repo', 'INTEGER DEFAULT 0')
 }
 
 export function isProcessed(sentryIssueId: string): boolean {
@@ -48,19 +62,26 @@ interface RecordInput {
   readonly errorType?: string
   readonly eventCount?: number
   readonly userCount?: number
+  readonly investigationPlan?: string
+  readonly secondaryPrUrl?: string
+  readonly isCrossRepo?: boolean
 }
 
 export function recordProcessed(input: RecordInput): void {
   db.prepare(`
     INSERT INTO processed_issues (
       sentry_issue_id, sentry_project, title, score, status,
-      pr_url, branch, claude_cost_usd, error_type, event_count, user_count
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      pr_url, branch, claude_cost_usd, error_type, event_count, user_count,
+      investigation_plan, secondary_pr_url, is_cross_repo
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(sentry_issue_id) DO UPDATE SET
       status = excluded.status,
       pr_url = excluded.pr_url,
       branch = excluded.branch,
       claude_cost_usd = excluded.claude_cost_usd,
+      investigation_plan = excluded.investigation_plan,
+      secondary_pr_url = excluded.secondary_pr_url,
+      is_cross_repo = excluded.is_cross_repo,
       updated_at = datetime('now')
   `).run(
     input.sentryIssueId,
@@ -74,6 +95,9 @@ export function recordProcessed(input: RecordInput): void {
     input.errorType ?? null,
     input.eventCount ?? null,
     input.userCount ?? null,
+    input.investigationPlan ?? null,
+    input.secondaryPrUrl ?? null,
+    input.isCrossRepo ? 1 : 0,
   )
 }
 
